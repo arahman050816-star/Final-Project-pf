@@ -1020,7 +1020,7 @@ void addTeacher(Teacher *&teach,int &count)
 
     cout<<"\nEnter Teacher ID: ";
     cin>>t.teacherId;
-    for(inti=0;i<count;i++)
+    for(int i=0;i<count;i++)
     {
         if(teach[i].teacherId==t.teacherId)
         {
@@ -1069,7 +1069,7 @@ void updateTeacher(Teacher *teach,int count)
 
     cout << "\nEnter Teacher ID to update: ";
     cin >> id;
-    for(inti=0;i<count;i++)
+    for(int i=0;i<count;i++)
     {
         if(teach[i].teacherId==id)
         {
@@ -1112,7 +1112,7 @@ void deleteTeacher(Teacher *&teach, int &count)
 
     cout<<"\nEnter Teacher ID to delete: ";
     cin>>id;
-    for(inti=0;i<count;i++)
+    for(int i=0;i<count;i++)
     {
         if(teach[i].teacherId == id)
         {
@@ -1790,13 +1790,13 @@ void searchStudentByIdOrName(Student *stud, int count)
             Student *ptr = stud + i;
             if (strcmp(ptr->name, targetName) == 0)
             {
-                foundAny = true;
+                foundany = true;
                 cout << "\nStudent Found!\n";
                 cout << "ID: " << ptr->studentId<< "\nName: " << ptr->name<< "\nAge: " << ptr->age<< "\nGender: " << ptr->gender<< "\nContact: " << ptr->contact << "\n";
             }
         }
 
-        if (!foundAny)
+        if (!foundany)
             cout << "\nNo student with that exact name found!\n";
     }
     else
@@ -1814,7 +1814,7 @@ void searchTeacherByDepartment(Teacher *teach, int count)
         Teacher *ptr = teach + i;
         if (strcmp(ptr->department, dept) == 0)
         {
-            foundAny = true;
+            foundany = true;
             cout << "\nTeacher ID: " << ptr->teacherId<< "\nName: " << ptr->name << "\nDepartment: " << ptr->department<< "\nExperience: " << ptr->experience<< "\nCourse: " << ptr->course << "\n";
         }
     }
@@ -1984,7 +1984,56 @@ void topThreeStudents(Student *stud, int studCount)
     delete[] sumArr;
     delete[] posArr;
 }
+void viewMarks(Student *stud, int count)
+{
+    int sid;
+    cout << "\nEnter Student ID: ";
+    cin >> sid;
 
+    Student *ptr = findStudentById(stud, count, sid);
+    if (ptr == NULL)
+    {
+        cout << "\nStudent not found.\n";
+        return;
+    }
+
+    ifstream fin("marks.txt");
+    if (!fin)
+    {
+        cout << "\nCould not open marks.txt\n";
+        return;
+    }
+
+    char skip[100];
+    if (fin.peek() == 'S')
+        fin.getline(skip, 100);
+
+    MarkRecord rec;
+    int sum = 0, cnt = 0;
+
+    cout << "\nMarks for " << ptr->name << ":\n";
+    while (fin >> rec.studentId)
+    {
+        fin.ignore();
+        fin.getline(rec.subject, 10, ',');
+        fin.getline(rec.component, 12, ',');
+        fin >> rec.marks;
+        fin.ignore(1000, '\n');
+
+        if (rec.studentId == sid)
+        {
+            cout << rec.subject << " - " << rec.component << ": " << rec.marks << endl;
+            sum += rec.marks;
+            cnt++;
+        }
+    }
+    fin.close();
+
+    if (cnt == 0)
+        cout << "No marks found.\n";
+    else
+        cout << "Total: " << sum << endl;
+}
 
 
 
