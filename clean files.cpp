@@ -970,3 +970,27 @@ void deleteMarks()
         cout<<"\nDeletion cancelled!\n";
     }
 }
+void searchTeacherByDepartment(Teacher *teach, int count)
+{
+    char dept[30];
+
+    cout<<"\nEnter Department Name: ";
+    cin>>dept;
+
+    bool foundany=false;
+
+    for(int i=0;i<count;i++)
+    {
+        Teacher *ptr=teach + i;
+
+        if(strcmp(ptr->department,dept)==0)
+        {
+            foundany=true;
+
+            cout<<"\nTeacher ID: "<<ptr->teacherId
+                <<"\nName: " <<ptr->name
+                <<"\nDepartment: "<< ptr->department
+                <<"\nExperience: "<< ptr->experience
+                <<"\nCourse: "<< ptr->course << "\n";
+        }
+    }
