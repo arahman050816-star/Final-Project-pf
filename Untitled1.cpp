@@ -284,236 +284,6 @@ bool adminLogin()
     cout << "\nAccess Denied!\n";
     return false;
 }
-
-void cleanStudents()
-{
-    ifstream input("students.txt");
-    if (!input)
-    {
-        cout << "\nStudent file not found.\n";
-        return;
-    }
-
-    int count = 0;
-    char line[250];
-    while (!input.eof())
-    {
-        input.getline(line, 250);
-        if (input.fail() && !input.eof())
-        {
-            input.clear();
-            input.ignore(10000, '\n');
-        }
-        count++;
-    }
-    input.clear();
-    input.seekg(0);
-
-    Student *s = new Student[count];
-    int valid = 0, invalid = 0;
-
-    while (!input.eof())
-    {
-        input.getline(line, 250);
-        if (input.fail() && !input.eof())
-        {
-            input.clear();
-            input.ignore(10000, '\n');
-            invalid++;
-            continue;
-        }
-
-        char *f[6];
-        int n = 0;
-        char *tok = strtok(line, ",\r");
-        while (tok != NULL && n < 6)
-        {
-            f[n++] = tok;
-            tok = strtok(NULL, ",\r");
-        }
-        if (n == 0)
-            continue;
-
-        bool ok = (n == 5);
-        int numeric[2] = {0, 2};
-        for (int q = 0; ok && q < 2; q++)
-        {
-            int len = strlen(f[numeric[q]]);
-            if (len > 9)
-                ok = false;
-            for (int k = 0; ok && k < len; k++)
-            {
-                if (f[numeric[q]][k] < '0' || f[numeric[q]][k] > '9')
-                    ok = false;
-            }
-        }
-
-        if (ok)
-        {
-            if (atoi(f[0]) <= 0 || atoi(f[2]) < 16 || atoi(f[2]) > 40)
-                ok = false;
-            if (strlen(f[1]) >= 40 || f[1][0] == ' ')
-                ok = false;
-            for (int k = 0; ok && f[1][k] != '\0'; k++)
-            {
-                if (!((f[1][k] >= 'A' && f[1][k] <= 'Z') ||
-                      (f[1][k] >= 'a' && f[1][k] <= 'z') || f[1][k] == ' '))
-                    ok = false;
-            }
-            if (strcmp(f[3], "Male") != 0 && strcmp(f[3], "Female") != 0)
-                ok = false;
-            if (strlen(f[4]) != 11 || f[4][0] != '0' || f[4][1] != '3')
-                ok = false;
-            for (int k = 0; ok && k < 11; k++)
-            {
-                if (f[4][k] < '0' || f[4][k] > '9')
-                    ok = false;
-            }
-            if (ok && findStudentById(s, valid, atoi(f[0])) != NULL)
-                ok = false;
-        }
-
-        if (ok)
-        {
-            s[valid].studentId = atoi(f[0]);
-            strcpy(s[valid].name, f[1]);
-            s[valid].age = atoi(f[2]);
-            strcpy(s[valid].gender, f[3]);
-            strcpy(s[valid].contact, f[4]);
-            valid++;
-        }
-        else
-            invalid++;
-    }
-    input.close();
-
-    saveStudents(s, valid);
-    delete[] s;
-
-    cout << "\nStudent File Cleaning Completed!";
-    cout << "\nValid Records: " << valid;
-    cout << "\nInvalid Records: " << invalid << endl;
-}
-
-void cleanTeachers()
-{
-    ifstream input("teachers.txt");
-    if (!input)
-    {
-        cout << "\nTeacher file not found.\n";
-        return;
-    }
-
-    int count = 0;
-    char line[250];
-    while (!input.eof())
-    {
-        input.getline(line, 250);
-        if (input.fail() && !input.eof())
-        {
-            input.clear();
-            input.ignore(10000, '\n');
-        }
-        count++;
-    }
-    input.clear();
-    input.seekg(0);
-
-    Teacher *t = new Teacher[count];
-    int valid = 0, invalid = 0;
-
-    while (!input.eof())
-    {
-        input.getline(line, 250);
-        if (input.fail() && !input.eof())
-        {
-            input.clear();
-            input.ignore(10000, '\n');
-            invalid++;
-            continue;
-        }
-
-        char *f[6];
-        int n = 0;
-        char *tok = strtok(line, ",\r");
-        while (tok != NULL && n < 6)
-        {
-            f[n++] = tok;
-            tok = strtok(NULL, ",\r");
-        }
-        if (n == 0)
-            continue;
-
-        bool ok = (n == 5);
-        int numeric[2] = {0, 3};
-        for (int q = 0; ok && q < 2; q++)
-        {
-            int len = strlen(f[numeric[q]]);
-            if (len > 9)
-                ok = false;
-            for (int k = 0; ok && k < len; k++)
-            {
-                if (f[numeric[q]][k] < '0' || f[numeric[q]][k] > '9')
-                    ok = false;
-            }
-        }
-
-        if (ok)
-        {
-            if (atoi(f[0]) <= 0 || atoi(f[3]) > 45)
-                ok = false;
-            if (strlen(f[1]) >= 40 || f[1][0] == ' ' || strlen(f[2]) >= 30 || f[2][0] == ' ')
-                ok = false;
-            for (int k = 0; ok && f[1][k] != '\0'; k++)
-            {
-                if (!((f[1][k] >= 'A' && f[1][k] <= 'Z') ||
-                      (f[1][k] >= 'a' && f[1][k] <= 'z') || f[1][k] == ' '))
-                    ok = false;
-            }
-            for (int k = 0; ok && f[2][k] != '\0'; k++)
-            {
-                if (!((f[2][k] >= 'A' && f[2][k] <= 'Z') ||
-                      (f[2][k] >= 'a' && f[2][k] <= 'z') || f[2][k] == ' '))
-                    ok = false;
-            }
-            if (strlen(f[4]) > 9)
-                ok = false;
-            for (int k = 0; ok && f[4][k] != '\0'; k++)
-            {
-                if (!((f[4][k] >= 'A' && f[4][k] <= 'Z') ||
-                      (f[4][k] >= 'a' && f[4][k] <= 'z') ||
-                      (f[4][k] >= '0' && f[4][k] <= '9')))
-                    ok = false;
-            }
-            for (int k = 0; ok && k < valid; k++)
-            {
-                if (t[k].teacherId == atoi(f[0]))
-                    ok = false;
-            }
-        }
-
-        if (ok)
-        {
-            t[valid].teacherId = atoi(f[0]);
-            strcpy(t[valid].name, f[1]);
-            strcpy(t[valid].department, f[2]);
-            t[valid].experience = atoi(f[3]);
-            strcpy(t[valid].course, f[4]);
-            valid++;
-        }
-        else
-            invalid++;
-    }
-    input.close();
-
-    saveTeachers(t, valid);
-    delete[] t;
-
-    cout << "\nTeacher File Cleaning Completed!";
-    cout << "\nValid Records: " << valid;
-    cout << "\nInvalid Records: " << invalid << endl;
-}
-
 void cleanStudents()
 {
     ifstream input("students.txt");
@@ -720,7 +490,6 @@ void cleanMarks()
     if(!input||!output)
     {
         cout<<"Marks file opening failed."<<endl;
-        return 0;
     }
 
     char header[100];
@@ -1775,6 +1544,7 @@ void searchTeacherByDepartment(Teacher *teach, int count)
             cout<<"\nTeacher ID: "<<ptr->teacherId<<"\nName: " <<ptr->name<<"\nDepartment: "<< ptr->department<<"\nExperience: "<< ptr->experience<<"\nCourse: "<< ptr->course << "\n";
         }
     }
+}
 void sortTeachersByExperience(Teacher *teach, int count)
 {
     for (int i = 0; i < count - 1; i++)
@@ -1959,10 +1729,8 @@ void viewMarks(Student *stud, int count)
     char skip[100];
     if (fin.peek() == 'S')
         fin.getline(skip, 100);
-
     MarkRecord rec;
     int sum = 0, cnt = 0;
-
     cout << "\nMarks for " << ptr->name << ":\n";
     while (fin >> rec.studentId)
     {
