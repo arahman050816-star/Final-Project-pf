@@ -145,29 +145,94 @@ void updateMarks(Student *stud, int studentCount,
 
 void deleteMarks()
 {
-    char choice;
+    int id;
+    char subject[10];
+    char component[12];
 
-    cout << "\nAre you sure you want to delete all marks? (Y/N): ";
-    cin >> choice;
+    cout << "\nEnter Student ID: ";
+    cin >> id;
 
-    if(choice == 'Y' || choice == 'y')
+    cout << "Enter Subject: ";
+    cin >> subject;
+
+    cout << "Enter Component (Quiz1/Quiz2/Final): ";
+    cin >> component;
+
+    ifstream input("marks.txt");
+
+    if(!input)
     {
-        ofstream output("marks.txt");
+        cout << "\nMarks file opening failed!\n";
+        return;
+    }
 
-        if(!output)
+    MarkRecord marksArray[500];
+    MarkRecord m;
+
+    char header[100];
+    int count = 0;
+    bool found = false;
+
+    if(input.peek() == 'S')
+        input.getline(header, 100);
+
+    while(input >> m.studentId)
+    {
+        input.ignore();
+
+        input.getline(m.subject, 10, ',');
+        input.getline(m.component, 12, ',');
+
+        input >> m.marks;
+        input.ignore();
+
+        if(m.studentId == id &&
+           strcmp(m.subject, subject) == 0 &&
+           strcmp(m.component, component) == 0)
         {
-            cout << "\nMarks file opening failed!\n";
-            return;
+            found = true;
         }
+        else
+        {
+            if(count >= 500)
+            {
+                cout << "\nMarks record limit exceeded!\n";
+                input.close();
+                return;
+            }
 
-        output << "StudentID,Subject,Component,Marks\n";
-
-        output.close();
-
-        cout << "\nAll marks deleted successfully!\n";
+            marksArray[count] = m;
+            count++;
+        }
     }
-    else
+
+    input.close();
+
+    if(found == false)
     {
-        cout << "\nDelete operation cancelled!\n";
+        cout << "\nMarks record not found!\n";
+        return;
     }
+
+    ofstream output("marks.txt");
+
+    if(!output)
+    {
+        cout << "\nFile opening failed!\n";
+        return;
+    }
+
+    output << "StudentID,Subject,Component,Marks\n";
+
+    for(int i = 0; i < count; i++)
+    {
+        output << marksArray[i].studentId << ","
+               << marksArray[i].subject << ","
+               << marksArray[i].component << ","
+               << marksArray[i].marks << endl;
+    }
+
+    output.close();
+
+    cout << "\nMarks deleted successfully!\n";
 }
