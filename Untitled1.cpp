@@ -514,304 +514,259 @@ void cleanTeachers()
     cout << "\nInvalid Records: " << invalid << endl;
 }
 
-void cleanAttendance()
+void cleanStudents()
 {
-    ifstream input("attendance.txt");
-    if (!input)
+    ifstream input("students.txt");
+    ofstream output("temp.txt");
+
+    if(!input||!output)
     {
-        cout << "\nAttendance file not found.\n";
-        return;
+        cout<<"Student file opening failed"<<endl;
+        return ;
     }
 
-    int count = 0;
-    char line[250];
-    while (!input.eof())
+    Student s;
+    int valid=0,invalid=0;
+
+    while(input>>s.studentId)
     {
-        input.getline(line, 250);
-        if (input.fail() && !input.eof())
+        input.ignore();
+
+        input.getline(s.name,40,',');
+
+        input>>s.age;
+        input.ignore();
+
+        input.getline(s.gender,8,',');
+
+        input.getline(s.contact,12);
+
+        if(input &&
+           s.studentId>0&&
+           strlen(s.name)>0&&
+           s.age>=16 &&s.age<=40&&
+           (strcmp(s.gender,"Male")==0||
+            strcmp(s.gender,"Female")==0)&&
+           strlen(s.contact)==11 &&
+           s.contact[0]=='0' &&
+           s.contact[1]=='3')
         {
-            input.clear();
-            input.ignore(10000, '\n');
-        }
-        count++;
-    }
-    input.clear();
-    input.seekg(0);
+            int correct=1;
 
-    int studentCount = 0, teacherCount = 0;
-    Student *stud = loadStudents(studentCount);
-    Teacher *teach = loadTeachers(teacherCount);
-
-    Attendance *a = new Attendance[count];
-    int valid = 0, invalid = 0;
-    bool firstLine = true;
-
-    while (!input.eof())
-    {
-        input.getline(line, 250);
-        if (input.fail() && !input.eof())
-        {
-            input.clear();
-            input.ignore(10000, '\n');
-            invalid++;
-            firstLine = false;
-            continue;
-        }
-
-        if (firstLine)
-        {
-            firstLine = false;
-            if (line[0] < '0' || line[0] > '9')
-                continue;
-        }
-
-        char *f[6];
-        int n = 0;
-        char *tok = strtok(line, ",\r");
-        while (tok != NULL && n < 6)
-        {
-            f[n++] = tok;
-            tok = strtok(NULL, ",\r");
-        }
-        if (n == 0)
-            continue;
-
-        bool ok = (n == 4);
-        int numeric[2] = {0, 1};
-        for (int q = 0; ok && q < 2; q++)
-        {
-            int len = strlen(f[numeric[q]]);
-            if (len > 9)
-                ok = false;
-            for (int k = 0; ok && k < len; k++)
+            for(int i=0;i<11;i++)
             {
-                if (f[numeric[q]][k] < '0' || f[numeric[q]][k] > '9')
-                    ok = false;
-            }
-        }
-
-        if (ok)
-        {
-            if (atoi(f[0]) <= 0 || atoi(f[1]) <= 0)
-                ok = false;
-            if (strcmp(f[3], "Present") != 0 && strcmp(f[3], "Absent") != 0)
-                ok = false;
-            if (findStudentById(stud, studentCount, atoi(f[0])) == NULL)
-                ok = false;
-
-            bool teacherFound = false;
-            for (int k = 0; k < teacherCount; k++)
-            {
-                if (teach[k].teacherId == atoi(f[1]))
-                    teacherFound = true;
-            }
-            if (!teacherFound)
-                ok = false;
-
-            if (strlen(f[2]) != 10)
-                ok = false;
-            for (int k = 0; ok && k < 10; k++)
-            {
-                if (k == 4 || k == 7)
+                if(s.contact[i]<'0'||s.contact[i]>'9')
                 {
-                    if (f[2][k] != '-')
-                        ok = false;
+                    correct = 0;
                 }
-                else if (f[2][k] < '0' || f[2][k] > '9')
-                    ok = false;
-            }
-            if (ok)
-            {
-                int year = (f[2][0] - '0') * 1000 + (f[2][1] - '0') * 100 + (f[2][2] - '0') * 10 + (f[2][3] - '0');
-                int month = (f[2][5] - '0') * 10 + (f[2][6] - '0');
-                int day = (f[2][8] - '0') * 10 + (f[2][9] - '0');
-                int days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-                if (month == 2 && ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0))
-                    days[1] = 29;
-                if (year < 1900 || month < 1 || month > 12 || day < 1 || day > days[month - 1])
-                    ok = false;
             }
 
-            for (int k = 0; ok && k < valid; k++)
+            if(correct == 1)
             {
-                if (a[k].studentId == atoi(f[0]) && a[k].teacherId == atoi(f[1]) &&
-                    strcmp(a[k].date, f[2]) == 0)
-                    ok = false;
-            }
-        }
+                output<<s.studentId<<","<<s.name<<","
+                       <<s.age<<","<<s.gender<<","
+                       <<s.contact<<endl;
 
-        if (ok)
-        {
-            a[valid].studentId = atoi(f[0]);
-            a[valid].teacherId = atoi(f[1]);
-            strcpy(a[valid].date, f[2]);
-            strcpy(a[valid].status, f[3]);
-            valid++;
+                valid++;
+            }
+            else
+            {
+                invalid++;
+            }
         }
         else
+        {
             invalid++;
+        }
     }
-    input.close();
 
-    ofstream output("attendance.txt");
-    output << "StudentID,TeacherID,Date,Status\n";
-    for (int i = 0; i < valid; i++)
-        output << a[i].studentId << "," << a[i].teacherId << ","
-               << a[i].date << "," << a[i].status << endl;
+    input.close();
     output.close();
 
-    delete[] a;
-    delete[] stud;
-    delete[] teach;
+    remove("students.txt");
+    rename("temp.txt", "students.txt");
 
-    cout << "\nAttendance File Cleaning Completed!";
+    cout << "\nStudent File Cleaning Completed!";
     cout << "\nValid Records: " << valid;
     cout << "\nInvalid Records: " << invalid << endl;
 }
 
+
+void cleanTeachers()
+{
+    ifstream input("teachers.txt");
+    ofstream output("temp.txt");
+
+    if(!input || !output)
+    {
+        cout<<"Teacher file opening failed."<<endl;
+        return ;
+    }
+
+    Teacher t;
+    int valid=0,invalid=0;
+
+    while(input>>t.teacherId)
+    {
+        input.ignore();
+
+        input.getline(t.name,40,',');
+        input.getline(t.department,30,',');
+
+        input>>t.experience;
+        input.ignore();
+
+        input.getline(t.course,30);
+
+        if(input &&
+           t.teacherId>0 &&
+           strlen(t.name)>0 &&
+           strlen(t.department)>0 &&
+           t.experience>=0 &&
+           t.experience<=45 &&
+           strlen(t.course)>0)
+        {
+            output <<t.teacherId<<","<<t.name<<","<<t.department<<","
+                   <<t.experience<<","<<t.course<<endl;
+
+            valid++;
+        }
+        else
+        {
+            invalid++;
+        }
+    }
+
+    input.close();
+    output.close();
+
+    remove("teachers.txt");
+    rename("temp.txt","teachers.txt");
+
+    cout<<"\nTeacher File Cleaning Completed!";
+    cout<<"\nValid Records: "<<valid;
+    cout<<"\nInvalid Records: "<<invalid<<endl;
+}
+
+
+
+
+void cleanAttendance()
+{
+    ifstream input("attendance.txt");
+    ofstream output("temp.txt");
+
+    if(!input||!output)
+    {
+        cout<<"Attendance file opening failed."<<endl;
+        return ;
+    }
+
+    string header;
+    getline(input, header);
+
+    output<<"StudentID,TeacherID,Date,Status"<<endl;
+
+    Attendance a;
+    int valid=0,invalid=0;
+
+    while(input>>a.studentId)
+    {
+        input.ignore();
+
+        input>>a.teacherId;
+        input.ignore();
+
+        input.getline(a.date,12,',');
+        input.getline(a.status,8);
+
+        if(input &&
+           a.studentId>0&&
+           a.teacherId>0&&
+           strlen(a.date)==10&&
+           (strcmp(a.status,"Present")==0||
+            strcmp(a.status,"Absent")==0))
+        {
+            output<<a.studentId<<","<<a.teacherId<<","<<a.date<<","
+			<<a.status<<endl;
+
+            valid++;
+        }
+        else
+        {
+            invalid++;
+        }
+    }
+
+    input.close();
+    output.close();
+
+    remove("attendance.txt");
+    rename("temp.txt", "attendance.txt");
+
+    cout<<"\nAttendance File Cleaning Completed!";
+    cout<<"\nValid Records: "<<valid;
+    cout<<"\nInvalid Records: "<<invalid<<endl;
+}
+
+
+
+
 void cleanMarks()
 {
     ifstream input("marks.txt");
-    if (!input)
+    ofstream output("temp.txt");
+
+    if(!input||!output)
     {
-        cout << "\nMarks file not found.\n";
-        return;
+        cout<<"Marks file opening failed."<<endl;
+        return 0;
     }
 
-    int count = 0;
-    char line[250];
-    while (!input.eof())
+    char header[100];
+    input.getline(header, 100);
+
+    output<<"StudentID,Subject,Component,Marks"<<endl;
+
+    MarkRecord m;
+    int valid=0,invalid=0;
+
+    while(input>>m.studentId)
     {
-        input.getline(line, 250);
-        if (input.fail() && !input.eof())
+        input.ignore();
+
+        input.getline(m.subject,10,',');
+        input.getline(m.component,12,',');
+
+        input>>m.marks;
+
+        if(input &&
+           m.studentId>0&&
+           strlen(m.subject)>0&&
+           strlen(m.component)>0&&
+           m.marks>=0&&
+           m.marks<=100)
         {
-            input.clear();
-            input.ignore(10000, '\n');
-        }
-        count++;
-    }
-    input.clear();
-    input.seekg(0);
+            output<<m.studentId<<","<<m.subject<<","
+                   <<m.component<<","<<m.marks<<endl;
 
-    int studentCount = 0, teacherCount = 0;
-    Student *stud = loadStudents(studentCount);
-    Teacher *teach = loadTeachers(teacherCount);
-
-    MarkRecord *m = new MarkRecord[count];
-    int valid = 0, invalid = 0;
-    bool firstLine = true;
-
-    while (!input.eof())
-    {
-        input.getline(line, 250);
-        if (input.fail() && !input.eof())
-        {
-            input.clear();
-            input.ignore(10000, '\n');
-            invalid++;
-            firstLine = false;
-            continue;
-        }
-
-        if (firstLine)
-        {
-            firstLine = false;
-            if (line[0] < '0' || line[0] > '9')
-                continue;
-        }
-
-        char *f[6];
-        int n = 0;
-        char *tok = strtok(line, ",\r");
-        while (tok != NULL && n < 6)
-        {
-            f[n++] = tok;
-            tok = strtok(NULL, ",\r");
-        }
-        if (n == 0)
-            continue;
-
-        bool ok = (n == 4);
-        int numeric[2] = {0, 3};
-        for (int q = 0; ok && q < 2; q++)
-        {
-            int len = strlen(f[numeric[q]]);
-            if (len > 9)
-                ok = false;
-            for (int k = 0; ok && k < len; k++)
-            {
-                if (f[numeric[q]][k] < '0' || f[numeric[q]][k] > '9')
-                    ok = false;
-            }
-        }
-
-        if (ok)
-        {
-            if (atoi(f[0]) <= 0 || atoi(f[3]) > 100)
-                ok = false;
-            if (strlen(f[1]) > 9 || strlen(f[2]) > 11)
-                ok = false;
-            for (int k = 0; ok && f[1][k] != '\0'; k++)
-            {
-                if (!((f[1][k] >= 'A' && f[1][k] <= 'Z') ||
-                      (f[1][k] >= 'a' && f[1][k] <= 'z') ||
-                      (f[1][k] >= '0' && f[1][k] <= '9')))
-                    ok = false;
-            }
-            for (int k = 0; ok && f[2][k] != '\0'; k++)
-            {
-                if (!((f[2][k] >= 'A' && f[2][k] <= 'Z') ||
-                      (f[2][k] >= 'a' && f[2][k] <= 'z') ||
-                      (f[2][k] >= '0' && f[2][k] <= '9')))
-                    ok = false;
-            }
-            if (ok && findStudentById(stud, studentCount, atoi(f[0])) == NULL)
-                ok = false;
-
-            bool courseFound = false;
-            for (int k = 0; k < teacherCount; k++)
-            {
-                if (strcmp(teach[k].course, f[1]) == 0)
-                    courseFound = true;
-            }
-            if (!courseFound)
-                ok = false;
-
-            for (int k = 0; ok && k < valid; k++)
-            {
-                if (m[k].studentId == atoi(f[0]) && strcmp(m[k].subject, f[1]) == 0 &&
-                    strcmp(m[k].component, f[2]) == 0)
-                    ok = false;
-            }
-        }
-
-        if (ok)
-        {
-            m[valid].studentId = atoi(f[0]);
-            strcpy(m[valid].subject, f[1]);
-            strcpy(m[valid].component, f[2]);
-            m[valid].marks = atoi(f[3]);
             valid++;
-        } 
+        }
         else
+        {
             invalid++;
+        }
     }
-    input.close();
 
-    ofstream output("marks.txt");
-    output << "StudentID,Subject,Component,Marks\n";
-    for (int i = 0; i < valid; i++)
-        output << m[i].studentId << "," << m[i].subject << ","
-               << m[i].component << "," << m[i].marks << endl;
+    input.close();
     output.close();
 
-    delete[] m;
-    delete[] stud;
-    delete[] teach;
+    remove("marks.txt");
+    rename("temp.txt", "marks.txt");
 
-    cout << "\nMarks File Cleaning Completed!";
-    cout << "\nValid Records: " << valid;
-    cout << "\nInvalid Records: " << invalid << endl;
+    cout<<"\nMarks File Cleaning Completed!";
+    cout<<"\nValid Records: "<<valid;
+    cout<<"\nInvalid Records: "<<invalid<<endl;
 }
 
 Student* loadStudents(int &count)
@@ -1806,23 +1761,20 @@ void searchStudentByIdOrName(Student *stud, int count)
 void searchTeacherByDepartment(Teacher *teach, int count)
 {
     char dept[30];
-    cout << "\nEnter Department Name: ";
-    cin.getline(dept, 30);
-    bool foundany = false;
-    for (int i = 0; i < count; i++)
+    cout<<"\nEnter Department Name: ";
+    cin>>dept;
+    bool foundany=false;
+    for(int i=0;i<count;i++)
     {
-        Teacher *ptr = teach + i;
-        if (strcmp(ptr->department, dept) == 0)
+        Teacher *ptr=teach + i;
+
+        if(strcmp(ptr->department,dept)==0)
         {
-            foundany = true;
-            cout << "\nTeacher ID: " << ptr->teacherId<< "\nName: " << ptr->name << "\nDepartment: " << ptr->department<< "\nExperience: " << ptr->experience<< "\nCourse: " << ptr->course << "\n";
+            foundany=true;
+
+            cout<<"\nTeacher ID: "<<ptr->teacherId<<"\nName: " <<ptr->name<<"\nDepartment: "<< ptr->department<<"\nExperience: "<< ptr->experience<<"\nCourse: "<< ptr->course << "\n";
         }
     }
-
-    if (!foundany)
-        cout << "\nNo teachers found in this department!\n";
-}
-
 void sortTeachersByExperience(Teacher *teach, int count)
 {
     for (int i = 0; i < count - 1; i++)
